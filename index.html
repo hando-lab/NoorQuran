@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NoorQuest</title>
+  <script src="https://unpkg.com"></script>
+  <style>
+    :root{--bg:#0b131e;--card:#131f30;--acc:#10b981;--gold:#f59e0b;--txt:#f1f5f9;--mut:#94a3b8}
+    *{box-sizing:border-box;font-family:system-ui,-apple-system,sans-serif}
+    body{margin:0;background:var(--bg);color:var(--txt);padding-bottom:80px}
+    header{background:var(--card);padding:14px;border-bottom:1px solid #1e293b;position:sticky;top:0;z-index:10}
+    .row{display:flex;justify-content:space-between;gap:8px}
+    .badge{background:#1e293b;padding:6px 10px;border-radius:99px;font-weight:700;font-size:.82rem}
+    .bar-bg{margin-top:8px;background:#1e293b;height:8px;border-radius:99px;overflow:hidden}
+    .bar{height:100%;background:var(--acc);width:0%;transition:width .3s}
+    .wrap{max-width:640px;margin:0 auto;padding:14px}
+    .tab{display:none}.tab.active{display:block}
+    .card{background:var(--card);border:1px solid #1e293b;border-radius:14px;padding:14px;margin-bottom:12px}
+    input,select,button{width:100%;padding:11px;border-radius:9px;border:1px solid #334155;background:#0f172a;color:var(--txt);font-size:.92rem;margin-bottom:8px}
+    button{background:var(--acc);color:#042f2e;font-weight:800;border:none;cursor:pointer}
+    button.sec{background:#1e293b;color:var(--txt)}
+    .p-row{display:flex;justify-content:space-between;padding:10px;background:#0f172a;border-radius:8px;margin-bottom:6px}
+    .ayah{background:#0f172a;border-radius:10px;padding:12px;margin-bottom:10px;border:1px solid #1e293b}
+    .ar{font-size:1.6rem;text-align:right;line-height:2;direction:rtl;margin-bottom:8px}
+    .tr{color:var(--mut);font-size:.9rem;margin-bottom:8px}
+    .btns{display:flex;gap:6px}.btns button{margin:0;padding:8px;font-size:.82rem}
+    nav{position:fixed;bottom:0;left:0;right:0;background:var(--card);border-top:1px solid #1e293b;display:flex;justify-content:space-around;padding:8px 0}
+    nav button{background:none;color:var(--mut);width:auto;margin:0;padding:6px 10px;font-size:.85rem}
+    nav button.active{color:var(--acc)}
+    #modal{display:none;position:fixed;inset:0;background:rgba(0,0,0,.92);z-index:99;padding:16px;align-items:center;justify-content:center}
+    #modal.show{display:flex}
+  </style>
+</head>
+<body>
+  <header>
+    <div class="row">
+      <div class="badge" style="color:var(--gold)">⭐ Lvl <span id="lvl">1</span></div>
+      <div class="badge" style="color:var(--acc)">✨ <span id="pts">0</span> Hassanat</div>
+      <div class="badge" style="color:#fb7185">🔥 <span id="strk">0</span>d</div>
+    </div>
+    <div class="bar-bg"><div class="bar" id="xp"></div></div>
+  </header>
+  <div class="wrap">
+    <div id="t-pray" class="tab active">
+      <div class="card">
+        <h3>🕌 Prayer Times</h3>
+        <div class="row"><input id="city" value="Harrisonburg"/><input id="ctry" value="USA"/></div>
+        <select id="meth"><option value="2">ISNA (North America)</option><option value="3">Muslim World League</option><option value="4">Umm Al-Qura</option><option value="5">Egyptian</option></select>
+        <button onclick="getPrayers()">Update Prayers</button>
+        <button class="sec" onclick="reqNotif()">🔔 Enable Reminders</button>
+        <div id="plist">Loading...</div>
+      </div>
+    </div>
+    <div id="t-quran" class="tab">
+      <div class="card">
+        <h3>📖 Quran & Audio</h3>
+        <div class="row">
+          <select id="surah" onchange="getSurah()"></select>
+          <select id="lang" onchange="getSurah()"><option value="en.sahih">English</option><option value="ku.asan">Kurdish</option><option value="fr.hamidullah">French</option><option value="ur.jalandhry">Urdu</option><option value="tr.diyanet">Turkish</option></select>
+        </div>
+        <button class="sec" onclick="playAll()">▶️ Play Full Surah</button>
+        <audio id="aud" controls style="width:100%"></audio>
+      </div>
+      <div id="ayahs"></div>
+    </div>
+    <div id="t-fajr" class="tab">
+      <div class="card">
+        <h3>🚰 Fajr Sink Mission</h3>
+        <p style="color:var(--mut);font-size:.88rem">Scan your toothpaste/soap barcode by the sink. At Fajr, scan it to stop the alarm (+200 Hassanat).</p>
+        <div class="badge" style="margin-bottom:10px;display:inline-block">Saved: <span id="bcode">None</span></div>
+        <button onclick="scan('reg')">📷 Register Sink Barcode</button>
+        <button class="sec" onclick="startAlarm()">⏰ Test Fajr Alarm</button>
+        <div id="rdr"></div>
+      </div>
+    </div>
+  </div>
+  <div id="modal">
+    <div class="card" style="width:100%;max-width:380px;text-align:center">
+      <h3 style="color:var(--gold)">🌅 Fajr Prayer Time!</h3>
+      <p style="color:var(--mut)">Scan your sink barcode to stop the alarm & earn +200 Hassanat.</p>
+      <button onclick="scan('ver')">📷 Scan Sink Item</button>
+      <div id="ardr"></div>
+    </div>
+  </div>
+  <nav>
+    <button class="active" onclick="go('pray',this)">🕌 Prayers</button>
+    <button onclick="go('quran',this)">📖 Quran</button>
+    <button onclick="go('fajr',this)">🚰 Fajr</button>
+  </nav>
+  <script>
+    let s=JSON.parse(localStorage.getItem('nq'))||{p:0,st:0,ld:'',bc:'',c:'Harrisonburg',co:'USA',m:'2'};
+    const save=()=>{localStorage.setItem('nq',JSON.stringify(s));ui()};
+    function add(x){s.p+=x;const td=new Date().toDateString(),yd=new Date(Date.now()-864e5).toDateString();if(s.ld!==td){s.st=s.ld===yd?s.st+1:1;s.ld=td}save()}
+    function ui(){document.getElementById('lvl').innerText=Math.floor(s.p/1e3)+1;document.getElementById('pts').innerText=s.p.toLocaleString();document.getElementById('strk').innerText=s.st;document.getElementById('xp').style.width=(s.p%1e3)/10+'%';document.getElementById('bcode').innerText=s.bc||'None'}
+    let tm={},fDone=false;
+    const API_P=atob('aHR0cHM6Ly9hcGkuYWxhZGhhbi5jb20vdjEvdGltaW5nc0J5Q2l0eQ==');
+    const API_Q=atob('aHR0cHM6Ly9hcGkuYWxxdXJhbi5jbG91ZC92MQ==');
+    async function getPrayers(){
+      s.c=document.getElementById('city').value.trim();s.co=document.getElementById('ctry').value.trim();s.m=document.getElementById('meth').value;save();
+      const el=document.getElementById('plist');
+      try{
+        const r=await fetch(`${API_P}?city=${encodeURIComponent(s.c)}&country=${encodeURIComponent(s.co)}&method=${s.m}`);
+        const t=(await r.json()).data.timings;tm={Fajr:t.Fajr,Dhuhr:t.Dhuhr,Asr:t.Asr,Maghrib:t.Maghrib,Isha:t.Isha};
+        el.innerHTML=Object.entries(tm).map(([k,v])=>`<div class="p-row"><b>${k}</b><span style="color:var(--acc)">${v}</span></div>`).join('');
+      }catch(e){el.innerHTML='Check city/country'}
+    }
+    function reqNotif(){if('Notification'in window)Notification.requestPermission().then(p=>alert(p==='granted'?'Reminders On!':'Enable in Settings'))}
+    setInterval(()=>{const hm=new Date().toTimeString().slice(0,5);Object.entries(tm).forEach(([k,v])=>{if(v.startsWith(hm)){if(Notification.permission==='granted')new Notification(`Time for ${k}`,{body:v});if(k==='Fajr'&&!fDone){fDone=true;startAlarm()}}})},3e4);
+    let au=[],ix=0;
+    async function initQ(){const j=await(await fetch(`${API_Q}/surah`)).json();document.getElementById('surah').innerHTML=j.data.map(x=>`<option value="${x.number}">${x.number}. ${x.englishName}</option>`).join('');getSurah()}
+    async function getSurah(){
+      const n=document.getElementById('surah').value||1,l=document.getElementById('lang').value,box=document.getElementById('ayahs');box.innerHTML='Loading...';
+      const d=(await(await fetch(`${API_Q}/surah/${n}/editions/quran-uthmani,ar.alafasy,${l}`)).json()).data;
+      au=d[1].ayahs.map(a=>a.audio);
+      box.innerHTML=d[0].ayahs.map((a,i)=>{const pts=a.text.replace(/[\u064B-\u065F\u0670\u06D6-\u06ED\s]/g,'').length*10;return`<div class="ayah"><div class="ar">${a.text} (${a.numberInSurah})</div><div class="tr">${d[2].ayahs[i].text}</div><div class="btns"><button class="sec" onclick="play1(${i})">🔊 Listen</button><button onclick="claim(this,${pts})">✅ +${pts}</button></div></div>`}).join('');
+    }
+    function play1(i){const p=document.getElementById('aud');ix=i;p.src=au[i];p.play()}
+    function playAll(){const p=document.getElementById('aud');ix=0;p.src=au[0];p.play();p.onended=()=>{if(++ix<au.length){p.src=au[ix];p.play()}}}
+    function claim(b,p){if(!b.disabled){b.disabled=1;b.innerText='✨ Done';b.style.background='#334155';add(p)}}
+    let ctx,iv,qr;
+    function startAlarm(){document.getElementById('modal').classList.add('show');ctx=new(window.AudioContext||window.webkitAudioContext)();iv=setInterval(()=>{const o=ctx.createOscillator();o.frequency.value=880;o.connect(ctx.destination);o.start();o.stop(ctx.currentTime+.3)},700)}
+    function stopAlarm(){clearInterval(iv);if(ctx)ctx.close();document.getElementById('modal').classList.remove('show')}
+    function scan(m){
+      const id=m==='reg'?'rdr':'ardr';if(qr)qr.stop().catch(()=>{});qr=new Html5Qrcode(id);
+      qr.start({facingMode:"environment"},{fps:10,qrbox:200},c=>{qr.stop();if(m==='reg'){s.bc=c;save();alert('Saved: '+c)}else if(!s.bc||c===s.bc){stopAlarm();add(200);alert('+200 Hassanat!')}else alert('Wrong item!')}).catch(e=>alert('Camera blocked: '+e));
+    }
+    function go(t,b){document.querySelectorAll('.tab').forEach(x=>x.classList.remove('active'));document.querySelectorAll('nav button').forEach(x=>x.classList.remove('active'));document.getElementById('t-'+t).classList.add('active');b.classList.add('active')}
+    document.getElementById('city').value=s.c;document.getElementById('ctry').value=s.co;document.getElementById('meth').value=s.m;ui();getPrayers();initQ();
+  </script>
+</body>
+</html>
